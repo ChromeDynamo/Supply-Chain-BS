@@ -1,0 +1,84 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}Submit Bid - {{ package.title }}{% endblock %}
+
+{% block content %}
+<h1>Submit Bid</h1>
+
+<div class="card" style="border-left: 4px solid #0066cc;">
+    <h2 style="margin: 0 0 15px 0; color: #0066cc;">{{ package.title }}</h2>
+    <div class="info-section">
+        <strong>Project:</strong> {{ package.project.title }}
+    </div>
+    <div class="info-section">
+        <strong>Council:</strong> {{ package.project.council.name }}
+    </div>
+    <div class="info-section">
+        <strong>Package Budget:</strong> £{{ package.budget|floatformat:0 }}
+    </div>
+    <div class="info-section" style="margin-top: 15px;">
+        <strong>Description:</strong><br>
+        {{ package.description }}
+    </div>
+</div>
+
+<div class="section">
+    <h2 style="margin: 0 0 20px 0; color: #333;">Bid Submission Form</h2>
+    
+    {% if form.non_field_errors %}
+        <div class="alert alert-error">
+            {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+    
+    <form method="post">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label for="{{ form.contractor.id_for_label }}">{{ form.contractor.label }}</label>
+            {{ form.contractor }}
+            {% if form.contractor.errors %}
+                <ul class="errorlist">
+                    {% for error in form.contractor.errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <div class="help-text">Select your company from the list</div>
+        </div>
+        
+        <div class="form-group">
+            <label for="{{ form.bid_amount.id_for_label }}">{{ form.bid_amount.label }}</label>
+            {{ form.bid_amount }}
+            {% if form.bid_amount.errors %}
+                <ul class="errorlist">
+                    {% for error in form.bid_amount.errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <div class="help-text">Enter your bid amount (Package budget: £{{ package.budget|floatformat:0 }})</div>
+        </div>
+        
+        <div class="form-group">
+            <label for="{{ form.proposal.id_for_label }}">{{ form.proposal.label }}</label>
+            {{ form.proposal }}
+            {% if form.proposal.errors %}
+                <ul class="errorlist">
+                    {% for error in form.proposal.errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <div class="help-text">Explain your qualifications, experience, and approach to this project</div>
+        </div>
+        
+        <div style="margin-top: 30px;">
+            <button type="submit" class="btn btn-primary">Submit Bid</button>
+            <a href="{% url 'package_detail' package.id %}" class="btn btn-secondary" style="margin-left: 10px;">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<a href="{% url 'package_detail' package.id %}" class="back-link">← Back to Package Details</a>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}All Contractors{% endblock %}
+
+{% block content %}
+<h1>All Contractors</h1>
+
+{% if not user.is_authenticated %}
+    <div class="alert alert-info">
+        ℹ️ Please <a href="{% url 'login' %}" style="font-weight: bold;">login</a> to view contractor details.
+    </div>
+{% endif %}
+
+{% if not contractors %}
+    <p class="empty-state">There are no contractors registered.</p>
+{% else %}
+    <div class="grid grid-3">
+    {% for contractor in contractors %}
+        <div class="card">
+            {% if user.is_authenticated %}
+                <a href="{% url 'contractor_detail' contractor.slug %}">
+                    <h3>{{ contractor.name }}</h3>
+                </a>
+            {% else %}
+                <h3 style="color: #333;">{{ contractor.name }}</h3>
+            {% endif %}
+
+            <div style="color: #0066cc; font-weight: bold; margin: 10px 0; padding: 8px 12px; background: #e6f2ff; border-radius: 4px; display: inline-block;">
+                {{ contractor.specialization }}
+            </div>
+
+            {% if contractor.has_active_contracts %}
+                <div class="status-badge status-under-contract" style="display: block; margin-top: 10px;">
+                    🟢 Under Contract ({{ contractor.active_contracts_count }})
+                </div>
+            {% else %}
+                <div class="status-badge status-available" style="display: block; margin-top: 10px;">
+                    🟡 Available
+                </div>
+            {% endif %}
+
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; font-size: 14px; color: #666;">
+                <div><strong style="color: #999;">Contact:</strong> {{ contractor.contact }}</div>
+                <div><strong style="color: #999;">Email:</strong> {{ contractor.contact_email }}</div>
+                <div><strong style="color: #999;">Phone:</strong> {{ contractor.phone }}</div>
+            </div>
+        </div>
+    {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

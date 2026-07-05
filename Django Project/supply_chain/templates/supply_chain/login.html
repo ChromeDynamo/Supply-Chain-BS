@@ -1,0 +1,75 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Supply Chain Management</title>
+    <link rel="stylesheet" href="{% static 'supply_chain/css/style.css' %}">
+</head>
+<body class="auth-body">
+    <div class="auth-container">
+        <div class="auth-logo">
+            <h1>🏗️ Supply Chain</h1>
+            <p>Management System</p>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    class="form-control"
+                    placeholder="Enter your username"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-control"
+                    placeholder="Enter your password"
+                    required
+                >
+            </div>
+
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" name="remember_me">
+                    <span>Remember me for 2 weeks</span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+        </form>
+
+        <div class="demo-info">
+            <strong>📝 Note:</strong>
+            New accounts require admin approval before you can log in.
+        </div>
+
+        <div class="auth-links">
+            <a href="{% url 'homepage' %}">← Back to Homepage</a>
+            <span style="margin: 0 10px; color: #ddd;">|</span>
+            <a href="{% url 'register' %}">Create an Account</a>
+        </div>
+    </div>
+</body>
+</html>

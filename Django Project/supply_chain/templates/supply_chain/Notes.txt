@@ -1,0 +1,353 @@
+
+
+## MEMORY MANAGEMENT
+
+### Virtual Address Space Segments
+| Segment | Content | Growth |
+|---------|---------|--------|
+| **Text** | Program code/instructions | Fixed |
+| **Data** | Initialized globals | Fixed |
+| **BSS** | Uninitialized globals | Fixed |
+| **Heap** | malloc/calloc | ↑ Upward |
+| **Stack** | Function calls, locals | ↓ Downward |
+| **Shared** | IPC between processes | Fixed |
+
+### Memory Terms
+- **RES**: Physical RAM used (in top/ps)
+- **VIRT**: Total virtual address space
+- **Page Size**: 4096 bytes (4 KB)
+- **TLB**: Cache for page tables (2 access → 1 access)
+
+### Memory Access Count
+- **Without TLB**: 2 accesses (page table + data)
+- **With TLB hit**: 1 access (cached)
+
+### Best-Fit Algorithm
+**Advantages**: Efficient memory use, reduces fragmentation
+**Disadvantages**: Slow (scans all), fragmentation over time
+
+### Swap Space
+- When RAM < program needs → use disk
+- Much slower than RAM
+- Continuously swaps data between RAM ↔ disk
+
+---
+
+## MMAP & MPROTECT
+
+### mmap Prototype
+```c
+void *mmap(void *addr, size_t length, int prot, 
+           int flags, int fd, off_t offset);
+```
+
+### Parameters Quick Guide
+| Parameter | Common Values | Meaning |
+|-----------|---------------|---------|
+| addr | NULL | Let OS choose address |
+| length | pages * 4096 | Size in bytes |
+| prot | See below | Access permissions |
+| flags | MAP_SHARED/PRIVATE | Sharing behavior |
+| fd | file descriptor | File to map |
+| offset | 0 | Start position in file |
+
+### Protection Flags (prot)
+- `PROT_NONE` → No access allowed
+- `PROT_READ` → Read only
+- `PROT_WRITE` → Write only (rare)
+- `PROT_READ | PROT_WRITE` → Both allowed
+
+### mprotect Prototype
+```c
+int mprotect(void *addr, size_t len, int prot);
+```
+
+### Page Calculation Formula
+```
+Page Number = Address ÷ 4096
+Example: 13000 ÷ 4096 = 3.17 → Page 3
+
+Page 0: 0-4095
+Page 1: 4096-8191
+Page 2: 8192-12287
+Page 3: 12288-16383
+```
+
+### Operation Success/Fail Chart
+| Protection | Read | Write | Execute |
+|------------|------|-------|---------|
+| PROT_NONE | ❌ | ❌ | ❌ |
+| PROT_READ | ✅ | ❌ | ❌ |
+| PROT_WRITE | ❌ | ✅ | ❌ |
+| PROT_READ\|WRITE | ✅ | ✅ | ❌ |
+
+---
+
+## SCHEDULING
+
+### Key Policies
+
+**Round Robin (RR)**
+- Time quantum (default 100ms)
+- Fair, prevents starvation
+- Pre-emptive
+
+**Shortest Job First (SJF)**
+- Shortest burst first
+- Minimizes wait time
+- May starve long processes
+
+**FIFO**
+- First come, first served
+- Simple, convoy effect
+
+### Important Commands
+```bash
+chrt -p <PID>                      # View policy/priority
+chrt -m                            # View ranges
+sudo chrt -r -p 12 <PID>          # Set RR, priority 12
+sysctl kernel.sched_rr_timeslice_ms=100  # Set time slice
+```
+
+### Gantt Chart Steps
+1. Start with arrival time 0 process
+2. Run for min(burst_time, quantum)
+3. Add newly arrived to queue
+4. If incomplete, add to end of queue
+5. Next process in queue
+6. Repeat until done
+
+**Template:**
+```
+Time:    0   100  120  180  220  260  280
+Process: P1  P2   P3   P4   P5   P1
+```
+
+---
+
+## PROCESS MANAGEMENT
+
+### Infinite Loop Detection
+**OS CANNOT detect** (Halting Problem)
+
+**Prevention Methods:**
+1. Watchdog timers (time limits)
+2. Pre-emptive scheduling (RR)
+3. Resource monitoring
+
+### /proc/<PID>/stat Fields
+- Field 26: vsize (virtual memory)
+- Field 27: rss (resident pages)
+- Field 28: rsslim (RSS limit)
+- Field 45: start_data
+- Field 46: end_data
+- Field 47: start_brk (heap start)
+
+---
+
+## FILE I/O
+
+### System Calls
+| Call | Purpose | Returns |
+|------|---------|---------|
+| fopen | Open file | FILE* or NULL |
+| fclose | Close file | 0 or EOF |
+| fread | Binary read | items read |
+| fwrite | Binary write | items written |
+| fseek | Reposition | 0 or -1 |
+
+### fseek whence Values
+- `SEEK_SET` → From file start
+- `SEEK_CUR` → From current position
+- `SEEK_END` → From file end
+
+### O_APPEND
+- **System call**: open()
+- **Purpose**: Writes go to end of file
+
+---
+
+## FILE PERMISSIONS
+
+### Format: `-rwxrwxr-x`
+```
+- | rwx | rwx | r-x
+│   │     │     │
+│   │     │     └─ Others
+│   │     └─ Group
+│   └─ Owner/User
+└─ Type (- file, d directory)
+```
+
+### Numeric Values
+- r (read) = 4
+- w (write) = 2
+- x (execute) = 1
+
+**Examples:**
+- `rwxrwxr-x` = 775
+- `rw-rw-r--` = 664
+- `rwxr-xr-x` = 755
+
+### Commands
+```bash
+chmod 755 file       # Set permissions
+umask 022            # Default mask
+ls -l                # View permissions
+```
+
+### 3 Permission Types
+1. **Read (r)** - view contents
+2. **Write (w)** - modify
+3. **Execute (x)** - run as program
+
+---
+
+## TOP COMMAND READING
+
+### Key Fields
+```
+KiB Mem: 24587496 total, 21611640 free, 2975856 used
+         └─Total RAM   └─Available  └─In use
+
+KiB Swap: 47362044 total, 47362044 free, 0 used
+          └─Swap space
+
+Per Process:
+PID    VIRT     RES    %CPU  %MEM
+17590  3387548  655620  ...   ...
+       └─Virtual └─Physical
+```
+
+---
+
+## QUICK FORMULAS
+
+```
+Page Size = 4096 bytes
+Page Number = Address ÷ 4096
+Total Pages = Total_Size ÷ 4096
+
+Memory conversions:
+1 KB = 1024 bytes
+1 MB = 1024 KB = 1,048,576 bytes
+1 GB = 1024 MB
+
+Max Memory = RAM + Swap - Kernel usage
+```
+
+---
+
+## EXAM ANSWER TEMPLATES
+
+### For mmap Questions
+```
+1. Size calculation:
+   pages * getpagesize() = pages * 4096 = X bytes
+
+2. Protection:
+   Third parameter = PROT_XXX
+   Meaning: [explain what's allowed]
+
+3. Page affected:
+   Address ÷ 4096 = page number
+   Example: 30000 ÷ 4096 = 7.32 → Page 7
+```
+
+### For Protection Questions
+```
+Given protection: PROT_READ
+Operation: array[X] = 'y' (write)
+Result: NOT ALLOWED - segmentation fault
+Reason: PROT_READ only allows reading, not writing
+```
+
+### For Scheduling Questions
+```
+Policy: Round Robin (RR)
+Time Quantum: [from sysctl output] ms
+
+Explanation:
+- Each process gets fixed time slice
+- Pre-emptive scheduling
+- Fair distribution
+- Prevents starvation
+```
+
+---
+
+## CRITICAL COMMANDS TO REMEMBER
+
+```bash
+# Memory
+nm -S ./program              # View segments
+cat /proc/<PID>/status       # Memory stats
+pmap -x <PID>               # Memory map
+ps -aux                      # Process list
+top                          # Live monitoring
+getpagesize()               # Get page size (in code)
+
+# Scheduling
+chrt -p <PID>               # View scheduling
+chrt -m                      # View ranges
+sysctl -A | grep sched      # Scheduler params
+
+# Files
+ls -l                        # List with permissions
+chmod XXX file              # Change permissions
+man <command>               # Manual pages
+```
+
+---
+
+## EXAM TIME STRATEGY
+
+1. **Read all questions first** (5 min)
+2. **Do easiest questions first** (build confidence)
+3. **For Gantt charts**: Draw timeline first, fill processes
+4. **For mmap**: Calculate size first, then protection
+5. **Show your work**: Partial credit possible
+6. **Use man pages**: They're allowed!
+7. **Check calculations twice**: Page numbers, conversions
+
+---
+
+## COMMON MISTAKES TO AVOID
+
+❌ Forgetting to divide by 4096 for page numbers
+❌ Confusing VIRT (virtual) with RES (physical)
+❌ Wrong units (bytes vs KB vs MB)
+❌ Saying OS can detect infinite loops (IT CANNOT)
+❌ Forgetting time quantum in Gantt charts
+❌ Not showing calculation steps
+
+✅ Always show formula first
+✅ Label your units
+✅ Draw diagrams when helpful
+✅ Reference man pages in answers
+✅ Double-check page calculations
+
+---
+
+## IF YOU GET STUCK
+
+1. **Read the question again carefully**
+2. **Look for hints in the question text**
+3. **Check if similar example in labs**
+4. **Use man pages** (man mmap, man top, etc.)
+5. **Write what you know, partial credit exists**
+6. **Move on, come back later**
+
+---
+
+## LAST MINUTE CHECKLIST
+
+□ Page size = 4096
+□ mmap returns pointer
+□ TLB reduces 2→1 access
+□ OS cannot detect infinite loops
+□ Best-fit: smallest adequate partition
+□ Round Robin: fair time slices
+□ Three permissions: r, w, x
+□ O_APPEND with open()
+□ RES = physical, VIRT = virtual

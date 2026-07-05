@@ -1,0 +1,42 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}All Packages{% endblock %}
+
+{% block content %}
+<h1>All Packages</h1>
+
+{% if not packages %}
+    <p class="empty-state">There are no packages available.</p>
+{% else %}
+    <ul class="item-list">
+    {% for package in packages %}
+        <li class="item">
+            <div>
+                <a href="{% url 'package_detail' package.id %}">{{ package.title }}</a>
+                
+                {% if package.status == 'open' %}
+                    <span class="status-badge status-open">Open for Bidding</span>
+                {% elif package.status == 'closed' %}
+                    <span class="status-badge status-closed">Closed</span>
+                {% elif package.status == 'awarded' %}
+                    <span class="status-badge status-awarded">Contract Awarded</span>
+                {% endif %}
+            </div>
+            
+            <div class="description">{{ package.description|truncatewords:30 }}</div>
+            <div class="budget-display">Budget: £{{ package.budget|floatformat:0 }}</div>
+            
+            <div class="item-meta">
+                Project: <a href="{% url 'project_detail' package.project.id %}">{{ package.project.title }}</a> |
+                {% if not user.is_authenticated or not user.profile.is_contractor %}
+                    Council: <a href="{% url 'council_detail' package.project.council.slug %}">{{ package.project.council.name }}</a> |
+                {% else %}
+                    Council: {{ package.project.council.name }} |
+                {% endif %}
+                Created: {{ package.created_at|date:"F d, Y" }}
+            </div>
+        </li>
+    {% endfor %}
+    </ul>
+{% endif %}
+{% endblock %}

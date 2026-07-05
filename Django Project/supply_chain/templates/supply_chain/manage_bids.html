@@ -1,0 +1,140 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}Manage Bids - {{ package.title }}{% endblock %}
+
+{% block content %}
+<h1>Manage Bids</h1>
+
+<div class="card" style="border-left: 4px solid #0066cc;">
+    <h2 style="margin: 0 0 15px 0; color: #0066cc;">
+        {{ package.title }}
+        <span class="status-badge status-{{ package.status }}">{{ package.get_status_display }}</span>
+    </h2>
+    <div style="color: #666; margin-top: 10px;">
+        <strong>Project:</strong> {{ package.project.title }}<br>
+        <strong>Council:</strong> {{ package.project.council.name }}<br>
+        <strong>Package Budget:</strong> £{{ package.budget|floatformat:0 }}
+    </div>
+</div>
+
+{% if bid_stats %}
+<h2>📊 Bid Comparison</h2>
+<div class="comparison-stats">
+    <div class="comparison-stat">
+        <div class="comparison-stat-label">Lowest Bid</div>
+        <div class="comparison-stat-value lowest">£{{ bid_stats.lowest|floatformat:0 }}</div>
+        <div style="font-size: 12px; color: #666; margin-top: 5px;">{{ bid_stats.lowest_bid.contractor.name }}</div>
+    </div>
+
+    <div class="comparison-stat">
+        <div class="comparison-stat-label">Average Bid</div>
+        <div class="comparison-stat-value average">£{{ bid_stats.average|floatformat:0 }}</div>
+        <div style="font-size: 12px; color: #666; margin-top: 5px;">{{ bid_stats.count }} bid{% if bid_stats.count != 1 %}s{% endif %}</div>
+    </div>
+
+    <div class="comparison-stat">
+        <div class="comparison-stat-label">Highest Bid</div>
+        <div class="comparison-stat-value highest">£{{ bid_stats.highest|floatformat:0 }}</div>
+        <div style="font-size: 12px; color: #666; margin-top: 5px;">{{ bid_stats.highest_bid.contractor.name }}</div>
+    </div>
+
+    {% if bid_stats.potential_savings > 0 %}
+    <div class="comparison-stat">
+        <div class="comparison-stat-label">Potential Savings</div>
+        <div class="comparison-stat-value" style="color: #28a745;">£{{ bid_stats.potential_savings|floatformat:0 }}</div>
+        <div style="font-size: 12px; color: #666; margin-top: 5px;">vs. Budget</div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<h2>Submitted Bids ({{ bids.count }})</h2>
+
+<div class="section">
+    {% if not bids %}
+        <p class="empty-state">No bids have been submitted for this package yet.</p>
+    {% else %}
+        {% for bid in bids %}
+            <div class="card {% if bid_stats and bid.status == 'pending' %}{% if bid.id == bid_stats.lowest_bid.id %}bid-highlight-lowest{% elif bid.id == bid_stats.highest_bid.id %}bid-highlight-highest{% endif %}{% endif %}" style="margin: 20px 0; border-left: 4px solid {% if bid.status == 'pending' %}#ffc107{% elif bid.status == 'accepted' %}#28a745{% else %}#dc3545{% endif %};">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                    <div style="flex: 1;">
+                        <h3 style="margin: 0 0 5px 0;">
+                            {{ bid.contractor.name }}
+                            {% if bid_stats and bid.status == 'pending' %}
+                                {% if bid.id == bid_stats.lowest_bid.id %}
+                                    <span class="bid-rank best">🏆 LOWEST BID</span>
+                                {% elif bid.id == bid_stats.highest_bid.id %}
+                                    <span class="bid-rank high">HIGHEST</span>
+                                {% elif bid.bid_amount <= bid_stats.average %}
+                                    <span class="bid-rank competitive">COMPETITIVE</span>
+                                {% endif %}
+                            {% endif %}
+                        </h3>
+                        <span class="status-badge status-{{ bid.status }}">{{ bid.get_status_display }}</span>
+                        <div style="color: #666; font-size: 14px; margin-top: 5px;">
+                            <strong>Specialization:</strong> {{ bid.contractor.specialization }}<br>
+                            <strong>Contact:</strong> {{ bid.contractor.contact }} ({{ bid.contractor.contact_email }})
+                        </div>
+                    </div>
+                    <div style="font-size: 32px; font-weight: bold; color: {% if bid_stats and bid.status == 'pending' %}{% if bid.id == bid_stats.lowest_bid.id %}#28a745{% elif bid.id == bid_stats.highest_bid.id %}#dc3545{% else %}#0066cc{% endif %}{% else %}#0066cc{% endif %};">
+                        £{{ bid.bid_amount|floatformat:0 }}
+                        {% if bid_stats and bid.status == 'pending' and package.budget %}
+                            <div style="font-size: 14px; color: #666; font-weight: normal; margin-top: 5px;">
+                                {% if bid.bid_amount < package.budget %}
+                                    £{{ package.budget|add:"-"|add:bid.bid_amount|floatformat:0 }} under budget
+                                {% elif bid.bid_amount > package.budget %}
+                                    £{{ bid.bid_amount|add:"-"|add:package.budget|floatformat:0 }} over budget
+                                {% else %}
+                                    On budget
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="item-meta">
+                    <strong>Submitted:</strong> {{ bid.submitted_at|date:"F d, Y, g:i a" }}
+                    {% if bid.reviewed_at %}
+                        | <strong>Reviewed:</strong> {{ bid.reviewed_at|date:"F d, Y, g:i a" }}
+                    {% endif %}
+                </div>
+                
+                <div style="background: #fff; padding: 15px; border-radius: 5px; margin: 15px 0;">
+                    <div style="font-weight: bold; color: #333; margin-bottom: 8px;">Proposal:</div>
+                    {{ bid.proposal }}
+                </div>
+                
+                {% if bid.status == 'pending' %}
+                    {% if can_manage %}
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #ddd; display: flex; gap: 10px;">
+                            <form method="post" action="{% url 'accept_bid' bid.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success" onclick="return confirm('Are you sure you want to accept this bid? This will create a contract and close bidding.');">
+                                    ✓ Accept Bid
+                                </button>
+                            </form>
+                            
+                            <form method="post" action="{% url 'reject_bid' bid.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to reject this bid?');">
+                                    ✗ Reject Bid
+                                </button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning" style="margin-top: 15px;">
+                            You do not have permission to manage bids. Only Council staff can accept or reject bids.
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="alert alert-info" style="margin-top: 15px;">
+                        This bid has been {{ bid.status }} and cannot be modified.
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+
+<a href="{% url 'package_detail' package.id %}" class="back-link">← Back to Package Details</a>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}Contract - {{ contract.package.title }}{% endblock %}
+
+{% block content %}
+<h1>
+    Contract: {{ contract.package.title }}
+    <span class="status-badge status-{{ contract.status }}">{{ contract.get_status_display }}</span>
+</h1>
+
+<div class="card" style="border-left: 5px solid #28a745;">
+    <div style="font-size: 48px; font-weight: bold; color: #28a745; text-align: center; padding: 30px; background: #f0f8f0; border-radius: 5px; margin: 20px 0;">
+        £{{ contract.contract_amount|floatformat:0 }}
+    </div>
+    
+    <div class="grid grid-2" style="margin-top: 20px;">
+        <div class="info-section">
+            <div class="info-label">Contractor</div>
+            <div class="info-value">
+                <a href="{% url 'contractor_detail' contract.contractor.slug %}">{{ contract.contractor.name }}</a>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <div class="info-label">Package</div>
+            <div class="info-value">
+                <a href="{% url 'package_detail' contract.package.id %}">{{ contract.package.title }}</a>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <div class="info-label">Project</div>
+            <div class="info-value">
+                <a href="{% url 'project_detail' contract.package.project.id %}">{{ contract.package.project.title }}</a>
+            </div>
+        </div>
+        
+        <div class="info-section">
+            <div class="info-label">Council</div>
+            <div class="info-value">
+                <a href="{% url 'council_detail' contract.package.project.council.slug %}">{{ contract.package.project.council.name }}</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <h2>Package Details</h2>
+    <div class="description">
+        {{ contract.package.description }}
+    </div>
+    <div style="margin-top: 15px; color: #666;">
+        <strong>Package Budget:</strong> £{{ contract.package.budget|floatformat:0 }}
+    </div>
+</div>
+
+<div class="section">
+    <h2>Winning Bid Information</h2>
+    <div style="background: #f8f8f8; padding: 20px; border-radius: 5px;">
+        <div style="margin: 10px 0; color: #666;">
+            <strong style="color: #333;">Original Bid Amount:</strong> £{{ contract.bid.bid_amount|floatformat:0 }}
+        </div>
+        <div style="margin: 10px 0; color: #666;">
+            <strong style="color: #333;">Bid Submitted:</strong> {{ contract.bid.submitted_at|date:"F d, Y, g:i a" }}
+        </div>
+        <div style="margin: 10px 0; color: #666;">
+            <strong style="color: #333;">Bid Reviewed:</strong> {{ contract.bid.reviewed_at|date:"F d, Y, g:i a" }}
+        </div>
+        <div style="margin: 15px 0 0 0; color: #666;">
+            <strong style="color: #333;">Proposal:</strong><br>
+            {{ contract.bid.proposal }}
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <h2>Contract Timeline</h2>
+    <div style="position: relative; padding-left: 30px; margin-top: 20px;">
+        <div style="position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #ddd;"></div>
+        
+        <div style="position: relative; padding: 15px 0;">
+            <div style="position: absolute; left: -24px; top: 20px; width: 10px; height: 10px; border-radius: 50%; background: #28a745; border: 2px solid #fff; box-shadow: 0 0 0 2px #28a745;"></div>
+            <div style="font-weight: bold; color: #333; margin-bottom: 5px;">{{ contract.signed_at|date:"F d, Y" }}</div>
+            <div style="color: #666;">Contract signed and awarded</div>
+        </div>
+        
+        {% if contract.completed_at %}
+        <div style="position: relative; padding: 15px 0;">
+            <div style="position: absolute; left: -24px; top: 20px; width: 10px; height: 10px; border-radius: 50%; background: #28a745; border: 2px solid #fff; box-shadow: 0 0 0 2px #28a745;"></div>
+            <div style="font-weight: bold; color: #333; margin-bottom: 5px;">{{ contract.completed_at|date:"F d, Y" }}</div>
+            <div style="color: #666;">Contract completed</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="section">
+    <h2>Contractor Information</h2>
+    <div class="grid grid-2">
+        <div class="info-section">
+            <div class="info-label">Contact Person</div>
+            <div class="info-value">{{ contract.contractor.contact }}</div>
+        </div>
+        <div class="info-section">
+            <div class="info-label">Email</div>
+            <div class="info-value">{{ contract.contractor.contact_email }}</div>
+        </div>
+        <div class="info-section">
+            <div class="info-label">Phone</div>
+            <div class="info-value">{{ contract.contractor.phone }}</div>
+        </div>
+        <div class="info-section">
+            <div class="info-label">Specialization</div>
+            <div class="info-value">{{ contract.contractor.specialization }}</div>
+        </div>
+    </div>
+</div>
+
+<a href="{% url 'contracts' %}" class="back-link">← Back to All Contracts</a>
+{% endblock %}

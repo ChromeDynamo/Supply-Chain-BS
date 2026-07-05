@@ -1,0 +1,222 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}Supply Chain Management System{% endblock %}
+
+{% block body_class %}homepage-body{% endblock %}
+
+{% block content %}
+<div class="homepage-header">
+    <h1>🗝️ Supply Chain Management</h1>
+    <p>Construction Project & Contractor Management System</p>
+</div>
+
+{% if not user.is_authenticated %}
+    <!-- Limited homepage for non-logged-in users -->
+    <div class="section" style="background: white; padding: 30px; border-radius: 10px; margin-bottom: 30px; text-align: center;">
+        <h2 style="color: #667eea; margin-bottom: 15px;">Welcome! 👋</h2>
+        <p style="color: #666; font-size: 16px; margin-bottom: 20px;">
+            Please <a href="{% url 'login' %}" style="color: #667eea; font-weight: bold;">login</a> or
+            <a href="{% url 'register' %}" style="color: #667eea; font-weight: bold;">register</a> to access all features.
+        </p>
+    </div>
+
+    <!-- Navigation Cards for non-logged-in users (Limited) -->
+    <div class="nav-grid">
+        <div class="nav-card">
+            <h3>🏛️ Councils</h3>
+            <p>View all local councils in the system</p>
+            <a href="{% url 'councils' %}" class="btn btn-primary">View Councils</a>
+        </div>
+
+        <div class="nav-card">
+            <h3>📋 Projects</h3>
+            <p>Browse construction projects</p>
+            <a href="{% url 'projects' %}" class="btn btn-primary">View Projects</a>
+        </div>
+
+        <div class="nav-card">
+            <h3>👷 Contractors</h3>
+            <p>See registered contractors</p>
+            <a href="{% url 'contractors' %}" class="btn btn-primary">View Contractors</a>
+        </div>
+    </div>
+
+    <!-- Sample Data Display -->
+    {% if councils %}
+    <div class="section">
+        <h2>Recent Councils</h2>
+        <ul class="item-list">
+            {% for council in councils %}
+            <li class="item">
+                <span style="font-weight: bold; font-size: 18px; color: #0066cc;">{{ council.name }} Council</span>
+                <div class="item-meta">
+                    Contact: {{ council.contact }}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if projects %}
+    <div class="section">
+        <h2>Recent Projects</h2>
+        <ul class="item-list">
+            {% for project in projects %}
+            <li class="item">
+                <span style="font-weight: bold; font-size: 18px; color: #0066cc;">{{ project.title }}</span>
+                <div class="item-meta">
+                    Budget: £{{ project.budget|floatformat:0 }} |
+                    Council: {{ project.council.name }}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if contractors %}
+    <div class="section">
+        <h2>Recent Contractors</h2>
+        <ul class="item-list">
+            {% for contractor in contractors %}
+            <li class="item">
+                <span style="font-weight: bold; font-size: 18px; color: #0066cc;">{{ contractor.name }}</span>
+                <div class="item-meta">
+                    Specialization: {{ contractor.specialization }}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+{% else %}
+    <!-- Full homepage for logged-in users -->
+
+    <!-- Statistics - Only for Admin/Staff -->
+    {% if user.is_staff or user.is_superuser %}
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.councils }}</div>
+                <div class="stat-label">Councils</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.projects }}</div>
+                <div class="stat-label">Projects</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.packages }}</div>
+                <div class="stat-label">Packages</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.contractors }}</div>
+                <div class="stat-label">Contractors</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.bids }}</div>
+                <div class="stat-label">Bids</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.contracts }}</div>
+                <div class="stat-label">Contracts</div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Navigation Cards -->
+    <div class="nav-grid">
+        {% if not user.profile.is_contractor %}
+        <div class="nav-card">
+            <h3>🏛️ Councils</h3>
+            <p>View all local councils and their posted projects</p>
+            <a href="{% url 'councils' %}" class="btn btn-primary">View Councils</a>
+        </div>
+        {% endif %}
+
+        <div class="nav-card">
+            <h3>📋 Projects</h3>
+            <p>Browse all construction projects and their packages</p>
+            <a href="{% url 'projects' %}" class="btn btn-primary">View Projects</a>
+        </div>
+
+        <div class="nav-card">
+            <h3>📦 Packages</h3>
+            <p>Explore work packages available for bidding</p>
+            <a href="{% url 'packages' %}" class="btn btn-primary">View Packages</a>
+        </div>
+
+        {% if not user.profile.is_contractor %}
+        <div class="nav-card">
+            <h3>👷 Contractors</h3>
+            <p>See all registered contractors and their specializations</p>
+            <a href="{% url 'contractors' %}" class="btn btn-primary">View Contractors</a>
+        </div>
+
+        <div class="nav-card">
+            <h3>📄 Contracts</h3>
+            <p>Review all awarded contracts and their details</p>
+            <a href="{% url 'contracts' %}" class="btn btn-primary">View Contracts</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Open Packages -->
+    {% if open_packages %}
+    <div class="section">
+        <h2>🔓 Open Packages for Bidding</h2>
+        <ul class="item-list">
+            {% for package in open_packages %}
+            <li class="item">
+                <a href="{% url 'package_detail' package.id %}">{{ package.title }}</a>
+                <span class="status-badge status-open">Open</span>
+                <div class="item-meta">
+                    Budget: £{{ package.budget|floatformat:0 }} |
+                    Project: {{ package.project.title }} |
+                    Council: {{ package.project.council.name }}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- Recent Projects -->
+    {% if recent_projects %}
+    <div class="section">
+        <h2>🆕 Recent Projects</h2>
+        <ul class="item-list">
+            {% for project in recent_projects %}
+            <li class="item">
+                <a href="{% url 'project_detail' project.id %}">{{ project.title }}</a>
+                <div class="item-meta">
+                    Budget: £{{ project.budget|floatformat:0 }} |
+                    Council: {{ project.council.name }} |
+                    Created: {{ project.created_at|date:"F d, Y" }}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- Recent Contracts - Hidden from contractors -->
+    {% if recent_contracts and not user.profile.is_contractor %}
+    <div class="section">
+        <h2>✅ Recent Contracts</h2>
+        <ul class="item-list">
+            {% for contract in recent_contracts %}
+            <li class="item">
+                <a href="{% url 'contract_detail' contract.id %}">{{ contract.package.title }}</a>
+                <div class="item-meta">
+                    Contractor: {{ contract.contractor.name }} |
+                    Amount: £{{ contract.contract_amount|floatformat:0 }} |
+                    Signed: {{ contract.signed_at|date:"F d, Y" }}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Supply Chain Management{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'supply_chain/css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <div class="container">
+        <nav>
+            <div class="nav-links">
+                <a href="{% url 'homepage' %}">Home</a>
+                {% if user.is_authenticated %}
+                    {% if not user.profile.is_contractor %}
+                        <a href="{% url 'councils' %}">Councils</a>
+                    {% endif %}
+                    <a href="{% url 'projects' %}">Projects</a>
+                    <a href="{% url 'packages' %}">Packages</a>
+                    {% if not user.profile.is_contractor %}
+                        <a href="{% url 'contractors' %}">Contractors</a>
+                        <a href="{% url 'contracts' %}">Contracts</a>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'councils' %}">Councils</a>
+                    <a href="{% url 'projects' %}">Projects</a>
+                    <a href="{% url 'contractors' %}">Contractors</a>
+                {% endif %}
+            </div>
+            <div class="user-info">
+                {% if user.is_authenticated %}
+                    <strong>{{ user.username }}</strong>
+                    {% if user.profile %}
+                        ({{ user.profile.get_role_display }})
+                    {% endif %}
+                    <a href="{% url 'dashboard' %}" class="btn btn-info" style="margin-left: 10px; padding: 8px 16px; font-size: 13px;">Dashboard</a>
+                    <a href="{% url 'logout' %}" class="btn btn-danger" style="margin-left: 10px; padding: 8px 16px; font-size: 13px;">Logout</a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-primary" style="padding: 8px 16px; font-size: 13px;">Login</a>
+                    <a href="{% url 'register' %}" class="btn btn-success" style="margin-left: 10px; padding: 8px 16px; font-size: 13px;">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

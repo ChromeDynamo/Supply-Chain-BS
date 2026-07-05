@@ -1,0 +1,132 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}{{ project.title }}{% endblock %}
+
+{% block content %}
+<h1>
+    {{ project.title }}
+    {% if project.status == 'planning' %}
+        <span class="status-badge status-planning">Planning</span>
+    {% elif project.status == 'in_progress' %}
+        <span class="status-badge status-in_progress">🚀 In Progress</span>
+    {% elif project.status == 'completed' %}
+        <span class="status-badge status-completed">✅ Completed</span>
+    {% endif %}
+</h1>
+
+{% if project.status == 'in_progress' and project.started_at %}
+    <div class="alert alert-info">
+        <strong>🎉 Project Started!</strong> All packages have been awarded. Project started on {{ project.started_at|date:"F d, Y" }}.
+    </div>
+{% endif %}
+
+{% if project.team %}
+<div class="section" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+    <h2 style="color: white; border-bottom: 2px solid rgba(255,255,255,0.3);">👥 Project Team ({{ project.team.team_size }} Member{% if project.team.team_size != 1 %}s{% endif %})</h2>
+
+    <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+        <strong style="color: white;">Total Contract Value:</strong> £{{ project.team.get_total_contracts_value|floatformat:0 }}
+    </div>
+
+    <div class="grid grid-3">
+        {% for item in team_contractors %}
+            <div class="card">
+                <h3 style="margin: 0 0 10px 0;">
+                    {% if not user.is_authenticated or not user.profile.is_contractor %}
+                        <a href="{% url 'contractor_detail' item.contractor.slug %}">{{ item.contractor.name }}</a>
+                    {% else %}
+                        {{ item.contractor.name }}
+                    {% endif %}
+                </h3>
+                <div style="color: #0066cc; font-weight: bold; padding: 8px; background: #e6f2ff; border-radius: 4px; margin-bottom: 10px;">
+                    {{ item.contractor.specialization }}
+                </div>
+
+                <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee;">
+                    <strong style="font-size: 12px; color: #999;">Assigned Package{% if item.contracts.count != 1 %}s{% endif %}:</strong>
+                    <ul style="list-style: none; padding: 5px 0 0 0; margin: 0;">
+                        {% for contract in item.contracts %}
+                            <li style="margin: 5px 0; font-size: 14px;">
+                                • {{ contract.package.title }}
+                                <div style="color: #28a745; font-weight: bold; font-size: 12px;">
+                                    £{{ contract.contract_amount|floatformat:0 }}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    {% if not user.is_authenticated or not user.profile.is_contractor %}
+    <div class="info-section">
+        <span class="info-label">Council:</span>
+        <span class="info-value">
+            <a href="{% url 'council_detail' project.council.slug %}">{{ project.council.name }} Council</a>
+        </span>
+    </div>
+    {% else %}
+    <div class="info-section">
+        <span class="info-label">Council:</span>
+        <span class="info-value">{{ project.council.name }} Council</span>
+    </div>
+    {% endif %}
+    
+    <div class="info-section">
+        <span class="info-label">Budget:</span>
+        <span class="budget-display">£{{ project.budget|floatformat:0 }}</span>
+    </div>
+    
+    <div class="info-section">
+        <span class="info-label">Created:</span>
+        <span class="info-value">{{ project.created_at|date:"F d, Y, g:i a" }}</span>
+    </div>
+    
+    <div class="info-section">
+        <span class="info-label">Last Updated:</span>
+        <span class="info-value">{{ project.updated_at|date:"F d, Y, g:i a" }}</span>
+    </div>
+</div>
+
+<h2>Description</h2>
+<div class="description">
+    {{ project.description }}
+</div>
+
+<h2>Packages ({{ packages.count }})</h2>
+
+{% if not packages %}
+    <p class="empty-state">This project has no packages yet.</p>
+{% else %}
+    <ul class="item-list">
+    {% for package in packages %}
+        <li class="item">
+            <div>
+                <a href="{% url 'package_detail' package.id %}">{{ package.title }}</a>
+                
+                {% if package.status == 'open' %}
+                    <span class="status-badge status-open">Open for Bidding</span>
+                {% elif package.status == 'closed' %}
+                    <span class="status-badge status-closed">Closed</span>
+                {% elif package.status == 'awarded' %}
+                    <span class="status-badge status-awarded">Contract Awarded</span>
+                {% endif %}
+            </div>
+            
+            <div class="description">{{ package.description|truncatewords:20 }}</div>
+            <div class="budget-display">Budget: £{{ package.budget|floatformat:0 }}</div>
+        </li>
+    {% endfor %}
+    </ul>
+{% endif %}
+
+{% if not user.is_authenticated or not user.profile.is_contractor %}
+    <a href="{% url 'council_detail' project.council.slug %}" class="back-link">← Back to {{ project.council.name }} Council</a>
+{% else %}
+    <a href="{% url 'projects' %}" class="back-link">← Back to All Projects</a>
+{% endif %}
+{% endblock %}

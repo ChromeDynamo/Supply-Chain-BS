@@ -1,0 +1,42 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}All Projects{% endblock %}
+
+{% block content %}
+<h1>All Projects</h1>
+
+{% if not projects %}
+    <p class="empty-state">There are no projects in the database.</p>
+{% else %}
+    <ul class="item-list">
+    {% for project in projects %}
+        <li class="item">
+            <a href="{% url 'project_detail' project.id %}">{{ project.title }}</a>
+            
+            {% if project.status == 'planning' %}
+                <span class="status-badge status-planning">Planning</span>
+            {% elif project.status == 'in_progress' %}
+                <span class="status-badge status-in_progress">🚀 In Progress</span>
+            {% elif project.status == 'completed' %}
+                <span class="status-badge status-completed">✅ Completed</span>
+            {% endif %}
+            
+            <div class="description">{{ project.description }}</div>
+            <div class="budget-display">Budget: £{{ project.budget|floatformat:0 }}</div>
+            
+            <div class="item-meta">
+                {% if not user.is_authenticated or not user.profile.is_contractor %}
+                    Posted by: <a href="{% url 'council_detail' project.council.slug %}">{{ project.council.name }} Council</a> |
+                {% else %}
+                    Posted by: {{ project.council.name }} Council |
+                {% endif %}
+                Created: {{ project.created_at|date:"F d, Y" }}
+                {% if project.status == 'in_progress' and project.started_at %}
+                    | <strong style="color: #28a745;">Started: {{ project.started_at|date:"F d, Y" }}</strong>
+                {% endif %}
+            </div>
+        </li>
+    {% endfor %}
+    </ul>
+{% endif %}
+{% endblock %}

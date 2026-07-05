@@ -1,0 +1,40 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}{{ council.name }} Council{% endblock %}
+
+{% block content %}
+<h1>{{ council.name }} Council</h1>
+
+<div class="card">
+    <div class="info-section">
+        <span class="info-label">Contact Person:</span>
+        <span class="info-value">{{ council.contact }}</span>
+    </div>
+    <div class="info-section">
+        <span class="info-label">Email:</span>
+        <span class="info-value">{{ council.contact_email }}</span>
+    </div>
+    <div class="info-section">
+        <span class="info-label">Created:</span>
+        <span class="info-value">{{ council.created_at|date:"F d, Y" }}</span>
+    </div>
+</div>
+
+<h2>Projects ({{ projects.count }})</h2>
+
+{% if not projects %}
+    <p class="empty-state">This council has no projects yet.</p>
+{% else %}
+    <ul class="item-list">
+    {% for project in projects %}
+        <li class="item">
+            <a href="{% url 'project_detail' project.id %}">{{ project.title }}</a>
+            <div class="description">{{ project.description|truncatewords:20 }}</div>
+            <div class="budget-display">Budget: £{{ project.budget|floatformat:0 }}</div>
+        </li>
+    {% endfor %}
+    </ul>
+{% endif %}
+
+<a href="{% url 'councils' %}" class="back-link">← Back to All Councils</a>
+{% endblock %}

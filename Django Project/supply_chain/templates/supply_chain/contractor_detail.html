@@ -1,0 +1,115 @@
+{% extends 'supply_chain/base.html' %}
+
+{% block title %}{{ contractor.name }}{% endblock %}
+
+{% block content %}
+<h1>
+    {{ contractor.name }}
+    {% if contractor.has_active_contracts %}
+        <span class="status-badge status-under-contract">🟢 Under Contract</span>
+    {% else %}
+        <span class="status-badge status-available">🟡 Available</span>
+    {% endif %}
+</h1>
+
+<div class="card">
+    <div style="color: #0066cc; font-size: 18px; font-weight: bold; margin: 15px 0; padding: 10px 15px; background: #e6f2ff; border-radius: 4px; display: inline-block;">
+        {{ contractor.specialization }}
+    </div>
+    
+    <div class="info-section">
+        <span class="info-label">Contact Person:</span>
+        <span class="info-value">{{ contractor.contact }}</span>
+    </div>
+    
+    <div class="info-section">
+        <span class="info-label">Email:</span>
+        <span class="info-value">{{ contractor.contact_email }}</span>
+    </div>
+    
+    <div class="info-section">
+        <span class="info-label">Phone:</span>
+        <span class="info-value">{{ contractor.phone }}</span>
+    </div>
+    
+    <div class="info-section">
+        <span class="info-label">Registered:</span>
+        <span class="info-value">{{ contractor.created_at|date:"F d, Y" }}</span>
+    </div>
+    
+    <div class="stats-grid" style="margin-top: 20px;">
+        <div class="stat-card">
+            <div class="stat-number">{{ bids.count }}</div>
+            <div class="stat-label">Total Bids</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ contracts.count }}</div>
+            <div class="stat-label">Contracts Won</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ bids|length|add:contracts|length }}</div>
+            <div class="stat-label">Total Activity</div>
+        </div>
+    </div>
+</div>
+
+<h2>Active Contracts ({{ contracts.count }})</h2>
+<div class="section">
+    {% if not contracts %}
+        <p class="empty-state">No contracts awarded yet.</p>
+    {% else %}
+        <ul class="item-list">
+        {% for contract in contracts %}
+            <li class="item" style="border-left-color: #28a745;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <a href="{% url 'package_detail' contract.package.id %}">{{ contract.package.title }}</a>
+                        <span class="status-badge status-{{ contract.status }}">{{ contract.get_status_display }}</span>
+                    </div>
+                    <div class="amount-display">£{{ contract.contract_amount|floatformat:0 }}</div>
+                </div>
+                
+                <div class="item-meta">
+                    Project: <a href="{% url 'project_detail' contract.package.project.id %}">{{ contract.package.project.title }}</a> |
+                    Signed: {{ contract.signed_at|date:"F d, Y" }}
+                    {% if contract.completed_at %}
+                        | Completed: {{ contract.completed_at|date:"F d, Y" }}
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+
+<h2>All Bids ({{ bids.count }})</h2>
+<div class="section">
+    {% if not bids %}
+        <p class="empty-state">No bids submitted yet.</p>
+    {% else %}
+        <ul class="item-list">
+        {% for bid in bids %}
+            <li class="item" style="border-left-color: {% if bid.status == 'pending' %}#ffc107{% elif bid.status == 'accepted' %}#28a745{% else %}#dc3545{% endif %};">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <a href="{% url 'package_detail' bid.package.id %}">{{ bid.package.title }}</a>
+                        <span class="status-badge status-{{ bid.status }}">{{ bid.get_status_display }}</span>
+                    </div>
+                    <div class="amount-display">£{{ bid.bid_amount|floatformat:0 }}</div>
+                </div>
+                
+                <div class="item-meta">
+                    Project: <a href="{% url 'project_detail' bid.package.project.id %}">{{ bid.package.project.title }}</a> |
+                    Submitted: {{ bid.submitted_at|date:"F d, Y, g:i a" }}
+                    {% if bid.reviewed_at %}
+                        | Reviewed: {{ bid.reviewed_at|date:"F d, Y, g:i a" }}
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+
+<a href="{% url 'contractors' %}" class="back-link">← Back to All Contractors</a>
+{% endblock %}
